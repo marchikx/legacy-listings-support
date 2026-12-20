@@ -11,6 +11,7 @@ final class Listings
     {
     }
 
+    /** @return array{0:int,1:array} HTTP status and body */
     public function search(array $query): array
     {
         $perPage = max(1, min(50, (int) ($query['per_page'] ?? 10)));
@@ -18,13 +19,17 @@ final class Listings
 
         $where = [];
         $params = [];
-        if (isset($query['min_price']) && $query['min_price'] !== '') {
-            $where[] = 'price >= ?';
-            $params[] = (float) $query['min_price'];
-        }
-        if (isset($query['max_price']) && $query['max_price'] !== '') {
-            $where[] = 'price <= ?';
-            $params[] = (float) $query['max_price'];
+        foreach (['min_price' => '>=', 'max_price' => '<='] as $field => $operator) {
+            $value = $query[$field] ?? '';
+            if ($value === '') {
+                continue;
+            }
+            // INC-2: (float) '120 000' is 120, which silently returned an empty list. Reject instead.
+            if (!is_string($value) || !preg_match('/^\d{1,10}(\.\d{1,2})?$/', $value)) {
+                return [422, ['error' => "$field must be a number like 120000 or 120000.50"]];
+            }
+            $where[] = "price $operator ?";
+            $params[] = (float) $value;
         }
         $sqlWhere = $where ? 'WHERE ' . implode(' AND ', $where) : '';
 
@@ -38,12 +43,12 @@ final class Listings
         );
         $stmt->execute([...$params, $perPage, ($page - 1) * $perPage]);
 
-        return [
+        return [200, [
             'items' => $stmt->fetchAll(),
             'page' => $page,
             'per_page' => $perPage,
             'total' => $total,
             'total_pages' => $totalPages,
-        ];
+        ]];
     }
 }

@@ -17,7 +17,7 @@ final class Api
     {
         $headers = array_change_key_case($headers, CASE_LOWER);
         if ($method === 'GET' && $path === '/api/listings') {
-            return [200, (new Listings($this->pdo))->search($query)];
+            return (new Listings($this->pdo))->search($query);
         }
         if ($method === 'POST' && $path === '/api/viewing-requests') {
             return (new ViewingRequests($this->pdo))->create($body, $headers);
