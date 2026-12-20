@@ -18,11 +18,24 @@ def http_fetch_json(url: str) -> dict:
         return json.load(resp)
 
 
-def fetch_all_listings(base_url: str, per_page: int = 10, fetch_json: FetchJson = http_fetch_json) -> list[dict]:
-    first = fetch_json(f"{base_url}/api/listings?page=1&per_page={per_page}")
-    items = list(first["items"])
-    for page in range(2, first["total_pages"] + 1):
-        items.extend(fetch_json(f"{base_url}/api/listings?page={page}&per_page={per_page}")["items"])
+class IncompleteExport(RuntimeError):
+    """The API returned fewer listings than it reported; the feed must not be written."""
+
+
+def fetch_all_listings(base_url: str, per_page: int = 10, fetch_json: FetchJson = http_fetch_json,
+                       max_pages: int = 10_000) -> list[dict]:
+    # INC-3: page until a short or empty page instead of trusting total_pages,
+    # then check the count against total so a partial feed never reaches partners.
+    items: list[dict] = []
+    total = None
+    for page in range(1, max_pages + 1):
+        body = fetch_json(f"{base_url}/api/listings?page={page}&per_page={per_page}")
+        total = body["total"] if total is None else total
+        items.extend(body["items"])
+        if len(body["items"]) < per_page:
+            break
+    if total is not None and len(items) != total:
+        raise IncompleteExport(f"got {len(items)} of {total} listings; feed not written")
     return items
 
 

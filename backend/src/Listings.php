@@ -36,7 +36,8 @@ final class Listings
         $count = $this->pdo->prepare("SELECT COUNT(*) FROM listings $sqlWhere");
         $count->execute($params);
         $total = (int) $count->fetchColumn();
-        $totalPages = intdiv($total, $perPage);
+        // INC-3: intdiv rounded down, so 25 listings at 10 per page reported 2 pages and hid the last 5.
+        $totalPages = intdiv($total + $perPage - 1, $perPage);
 
         $stmt = $this->pdo->prepare(
             "SELECT id, title, city, price, rooms FROM listings $sqlWhere ORDER BY id LIMIT ? OFFSET ?"
