@@ -5,10 +5,12 @@ require __DIR__ . '/../src/bootstrap.php';
 
 use Listings\Api;
 use Listings\Db;
+use Listings\SecurityHeaders;
 
 $path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) ?: '/';
 
 if (!str_starts_with($path, '/api/')) {
+    SecurityHeaders::send();
     // Static frontend build (vite build -> backend/public/dist)
     $file = realpath(__DIR__ . '/dist' . $path);
     $dist = realpath(__DIR__ . '/dist');
@@ -44,5 +46,6 @@ $headers = function_exists('getallheaders') ? getallheaders() : [];
 );
 
 http_response_code($status);
+SecurityHeaders::send(api: true);
 header('Content-Type: application/json');
 echo json_encode($payload, JSON_UNESCAPED_UNICODE);
