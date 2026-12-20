@@ -15,4 +15,16 @@ return [
         }
         check($body['total'] === 2, 'expected 2 listings, got ' . $body['total']);
     },
+    'INC-2: a price the API cannot read is rejected, not silently cast' => function () {
+        foreach (['120 000', '120,5', 'abc', '1e9'] as $bad) {
+            [$status, $body] = freshApi()->handle('GET', '/api/listings', ['max_price' => $bad]);
+            check($status === 422, "max_price '$bad' returned $status, expected 422");
+            check(str_contains($body['error'] ?? '', 'max_price'), "error must name the field for '$bad'");
+        }
+    },
+    'INC-2: plain and decimal prices still work' => function () {
+        [$status, $body] = freshApi()->handle('GET', '/api/listings', ['max_price' => '99000.50', 'per_page' => '50']);
+        check($status === 200, "status $status");
+        check($body['total'] === 2, 'expected 2 listings (89 500 and 99 000), got ' . $body['total']);
+    },
 ];
