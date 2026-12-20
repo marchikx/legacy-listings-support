@@ -37,6 +37,11 @@ final class Db
                     created_at TEXT NOT NULL
                 )',
             ],
+            // INC-1: lets the API recognise a retried POST of the same form submission.
+            '002_viewing_request_idempotency' => [
+                'ALTER TABLE viewing_requests ADD COLUMN idempotency_key TEXT',
+                'CREATE UNIQUE INDEX viewing_requests_idempotency_key ON viewing_requests (idempotency_key)',
+            ],
         ];
     }
 

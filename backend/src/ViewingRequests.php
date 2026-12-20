@@ -19,9 +19,14 @@ final class ViewingRequests
                 return [422, ['error' => "Field '$field' is required"]];
             }
         }
+        $key = trim((string) ($headers['idempotency-key'] ?? ''));
+        if ($key !== '' && !preg_match('/^[A-Za-z0-9-]{8,64}$/', $key)) {
+            return [422, ['error' => 'Invalid Idempotency-Key']];
+        }
+        // INC-1: INSERT OR IGNORE + unique index keeps concurrent retries safe without a read-then-write race.
         $stmt = $this->pdo->prepare(
-            'INSERT INTO viewing_requests (listing_id, name, phone, preferred_date, created_at)
-             VALUES (?, ?, ?, ?, ?)'
+            'INSERT OR IGNORE INTO viewing_requests (listing_id, name, phone, preferred_date, created_at, idempotency_key)
+             VALUES (?, ?, ?, ?, ?, ?)'
         );
         $stmt->execute([
             (int) $body['listing_id'],
@@ -29,7 +34,13 @@ final class ViewingRequests
             trim((string) $body['phone']),
             (string) $body['preferred_date'],
             gmdate('c'),
+            $key !== '' ? $key : null,
         ]);
+        if ($stmt->rowCount() === 0) {
+            $existing = $this->pdo->prepare('SELECT id FROM viewing_requests WHERE idempotency_key = ?');
+            $existing->execute([$key]);
+            return [200, ['id' => (int) $existing->fetchColumn()]];
+        }
         return [201, ['id' => (int) $this->pdo->lastInsertId()]];
     }
 
