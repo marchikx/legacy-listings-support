@@ -3,6 +3,7 @@ import { onMounted, ref } from 'vue'
 import { fetchListings } from './api.js'
 import PriceFilter from './components/PriceFilter.vue'
 import ViewingRequestForm from './components/ViewingRequestForm.vue'
+import ListingDescription from './components/ListingDescription.vue'
 
 const filters = ref({ min_price: null, max_price: null })
 const page = ref(1)
@@ -35,6 +36,7 @@ onMounted(load)
     <ul>
       <li v-for="item in result.items" :key="item.id" data-test="listing">
         <strong>{{ item.title }}</strong> · {{ item.city }} · €{{ item.price.toLocaleString('en') }}
+        <ListingDescription :text="item.description" />
         <button v-if="selected !== item.id" type="button" @click="selected = item.id">Book a viewing</button>
         <ViewingRequestForm v-else :listing-id="item.id" />
       </li>

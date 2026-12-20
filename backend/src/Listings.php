@@ -40,7 +40,7 @@ final class Listings
         $totalPages = intdiv($total + $perPage - 1, $perPage);
 
         $stmt = $this->pdo->prepare(
-            "SELECT id, title, city, price, rooms FROM listings $sqlWhere ORDER BY id LIMIT ? OFFSET ?"
+            "SELECT id, title, city, price, rooms, description FROM listings $sqlWhere ORDER BY id LIMIT ? OFFSET ?"
         );
         $stmt->execute([...$params, $perPage, ($page - 1) * $perPage]);
 

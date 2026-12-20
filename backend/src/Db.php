@@ -42,6 +42,10 @@ final class Db
                 'ALTER TABLE viewing_requests ADD COLUMN idempotency_key TEXT',
                 'CREATE UNIQUE INDEX viewing_requests_idempotency_key ON viewing_requests (idempotency_key)',
             ],
+            // Descriptions are typed by agents in the back office or copied from partner portals.
+            '003_listing_descriptions' => [
+                "ALTER TABLE listings ADD COLUMN description TEXT NOT NULL DEFAULT ''",
+            ],
         ];
     }
 
@@ -68,7 +72,7 @@ final class Db
             return;
         }
         $cities = ['Málaga', 'Marbella', 'Fuengirola', 'Torremolinos', 'Benalmádena'];
-        $stmt = $pdo->prepare('INSERT INTO listings (title, city, price, rooms) VALUES (?, ?, ?, ?)');
+        $stmt = $pdo->prepare('INSERT INTO listings (title, city, price, rooms, description) VALUES (?, ?, ?, ?, ?)');
         for ($i = 1; $i <= $count; $i++) {
             $rooms = 1 + ($i % 4);
             $stmt->execute([
@@ -76,6 +80,7 @@ final class Db
                 $cities[$i % count($cities)],
                 80000 + $i * 9500,
                 $rooms,
+                "Bright {$rooms}-room flat in {$cities[$i % count($cities)]}.\nWalk to shops and the beach.",
             ]);
         }
     }
