@@ -8,7 +8,8 @@ test('a visitor can book a viewing from the listings page', async ({ page, reque
   await listing.getByLabel('Name').fill('Ana')
   await listing.getByLabel('Phone').fill('+34 600 000 000')
   await listing.getByLabel('Date').fill('2027-01-10')
-  await listing.getByRole('button', { name: 'Request viewing' }).click()
+  // INC-1: impatient visitors double-click the submit button
+  await listing.getByRole('button', { name: 'Request viewing' }).dblclick()
   await expect(listing.getByText('Request sent')).toBeVisible()
 
   const res = await request.get('/api/viewing-requests?listing_id=4')
