@@ -27,4 +27,14 @@ return [
         check($status === 200, "status $status");
         check($body['total'] === 2, 'expected 2 listings (89 500 and 99 000), got ' . $body['total']);
     },
+    'INC-3: total_pages counts the last partial page' => function () {
+        [, $body] = freshApi(25)->handle('GET', '/api/listings', ['per_page' => '10']);
+        check($body['total_pages'] === 3, 'expected 3 pages for 25 listings, got ' . $body['total_pages']);
+        [, $last] = freshApi(25)->handle('GET', '/api/listings', ['per_page' => '10', 'page' => '3']);
+        check(count($last['items']) === 5, 'expected 5 listings on the last page');
+    },
+    'INC-3: an exact multiple does not add an empty page' => function () {
+        [, $body] = freshApi(20)->handle('GET', '/api/listings', ['per_page' => '10']);
+        check($body['total_pages'] === 2, 'expected 2 pages for 20 listings, got ' . $body['total_pages']);
+    },
 ];
