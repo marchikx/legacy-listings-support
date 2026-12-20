@@ -1,0 +1,8 @@
+node_modules/
+backend/public/dist/
+backend/data/*.sqlite
+test-results/
+playwright-report/
+__pycache__/
+.pytest_cache/
+out/
